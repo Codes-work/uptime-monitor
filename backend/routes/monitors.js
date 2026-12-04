@@ -3,6 +3,7 @@ const router = express.Router()
 const {getAll, getById, create, update, remove} = require('../controllers/monitors')
 const asyncHandler = require('../utils/asyncHandler')
 const {auth} = require('../middleware/auth')
+const {runCheck} = require('../controllers/checkers')
 
 router.use(auth)
 router.get('/',asyncHandler(getAll))
@@ -11,4 +12,5 @@ router.get('/:id',asyncHandler(getById))
 router.patch('/:id',asyncHandler(update))
 router.delete('/:id',asyncHandler(remove))
 
+router.post('/:id/check',asyncHandler(runCheck))
 module.exports = router

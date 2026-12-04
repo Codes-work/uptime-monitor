@@ -19,10 +19,9 @@ async function create(data={},userId){
             throw new AppError("missing data",400)
         }
         validateName(data.name)
-    
         validateUrl(data.url)
-    
-        const monitor = await Monitor.create({name:data.name,url:data.url,owner:userId})
+
+        const monitor = await Monitor.create({name:data.name, url: new URL(data.url).href, owner:userId})
         return monitor
 }
 
