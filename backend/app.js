@@ -5,13 +5,16 @@ if(!process.env.JWT_SECRET){
 }
 const dns = require('dns')
 dns.setServers(['8.8.8.8', '1.1.1.1'])
-
+const helmet = require('helmet')
+const cors = require('cors')
 const monitorRouter = require('./routes/monitors')
 const authRouter = require('./routes/auth')
 const express = require('express')
 const mongoose = require('mongoose')
 const app = express()
 
+app.use(helmet())
+app.use(cors({ origin: [process.env.CLIENT_URL] }))
 app.use(express.json())
 
 app.use('/monitors',monitorRouter)
@@ -31,8 +34,9 @@ async function startServer() {
     try{
         await mongoose.connect(process.env.MONGODB_URI)
         console.log("connected")
-        app.listen(process.env.PORT || 8080,()=>{
-            console.log(`Server running on port ${process.env.PORT}`)
+        const PORT = process.env.PORT || 8080
+        app.listen(PORT ,()=>{
+            console.log(`Server running on port ${PORT}`)
         })
     }catch(error){
         console.error("DB connection failed",error)
