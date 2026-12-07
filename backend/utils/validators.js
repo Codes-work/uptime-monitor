@@ -29,4 +29,13 @@ function validatePassword(password){
         throw new AppError("password must be 8+ characters with upper, lower, number and symbol",400)
 }
 
-module.exports = {validateName,validateUrl,validateEmail,validatePassword}
+function validateInterval(intervelSeconds){
+    if( !Number.isInteger(intervelSeconds) || intervelSeconds < 60 || intervelSeconds > 3600){
+        throw new AppError("interval seconds must be a number within range(60,3600)",400)
+    }
+}
+function validateActive(isActive){
+    if(typeof(isActive)!== 'boolean')
+        throw new AppError("only accepts boolean",400)
+}
+module.exports = {validateName,validateUrl,validateEmail,validatePassword,validateInterval,validateActive}

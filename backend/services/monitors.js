@@ -1,5 +1,5 @@
 const { AppError } = require('../errors/AppError')
-const {validateName,validateUrl} = require('../utils/validators')
+const {validateName,validateUrl,validateInterval,validateActive} = require('../utils/validators')
 const Monitor = require('../models/Monitor')
 const mongoose = require('mongoose')
 
@@ -20,8 +20,17 @@ async function create(data={},userId){
         }
         validateName(data.name)
         validateUrl(data.url)
-
-        const monitor = await Monitor.create({name:data.name, url: new URL(data.url).href, owner:userId})
+        if(data.intervalSeconds !== undefined)
+            validateInterval(data.intervalSeconds)
+        if(data.isActive !== undefined)
+            validateActive(data.isActive)
+        const monitor = await Monitor.create({
+            name:data.name, 
+            url: new URL(data.url).href, 
+            owner:userId, 
+            intervalSeconds:data.intervalSeconds,
+            isActive:data.isActive
+        })
         return monitor
 }
 
@@ -32,23 +41,23 @@ async function update(id,data={},userId){
         throw new AppError("id doesn't exist",404)
     }
 
-    if(data.name === undefined && data.url === undefined){
+    if( data.name === undefined &&
+        data.url === undefined &&
+        data.isActive === undefined && 
+        data.intervalSeconds === undefined){
         throw new AppError("no fields provided",400)
     }
 
-    if(data.name !== undefined){
-        validateName(data.name)
-    }
+    if(data.name !== undefined) validateName(data.name)
+    if(data.url !== undefined)  validateUrl(data.url)
+    if(data.intervalSeconds !== undefined) validateInterval(data.intervalSeconds)
+    if(data.isActive !== undefined) validateActive(data.isActive)
 
-    if(data.url !== undefined){
-        validateUrl(data.url)
-    }
-    if(data.name !== undefined){
-        result.name = data.name.trim()
-    }
-    if(data.url !== undefined){
-        result.url = data.url
-    }
+    if(data.name !== undefined) result.name = data.name.trim()
+    if(data.url !== undefined)  result.url = new URL(data.url).href
+    if(data.intervalSeconds !== undefined)  result.intervalSeconds = data.intervalSeconds
+    if(data.isActive !== undefined)  result.isActive = data.isActive
+
     await result.save()
     return result
 }
