@@ -45,4 +45,4 @@ async function listResult(monitorId,userId,page=1,limit=20){
     return outcome
 }
 
-module.exports = {runCheck, listResult}
+module.exports = {runCheck, listResult, checkUrl}

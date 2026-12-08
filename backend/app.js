@@ -11,6 +11,7 @@ const monitorRouter = require('./routes/monitors')
 const authRouter = require('./routes/auth')
 const express = require('express')
 const mongoose = require('mongoose')
+const {runDueChecks} = require('./services/scheduler')
 const app = express()
 
 app.use(helmet())
@@ -37,12 +38,27 @@ async function startServer() {
         const PORT = process.env.PORT || 8080
         app.listen(PORT ,()=>{
             console.log(`Server running on port ${PORT}`)
+        startScheduler()    
         })
     }catch(error){
         console.error("DB connection failed",error)
         process.exit(1)
-    }
+    }  
+}
+function startScheduler(){
+    let running = false
+    setInterval( async()=>{
+        if (running) return
+        running = true
+        try{
+            await runDueChecks()
+        }catch(error){
+            console.error("scheduler tick failed:",error)
+        }
+        finally{
+            running = false
+        }
+    },10000)
 }
 
 startServer()
-
