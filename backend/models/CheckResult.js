@@ -10,5 +10,6 @@ const CheckResultSchema = new mongoose.Schema({
 })
 
 CheckResultSchema.index({monitor:1, checkedAt:-1})
+CheckResultSchema.index({checkedAt:1},{expireAfterSeconds: 60 * 60 * 24 * 30 })
 
 module.exports = mongoose.model('CheckResult',CheckResultSchema)

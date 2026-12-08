@@ -1,6 +1,7 @@
 const { AppError } = require('../errors/AppError')
 const {validateName,validateUrl,validateInterval,validateActive} = require('../utils/validators')
 const Monitor = require('../models/Monitor')
+const CheckResult = require('../models/CheckResult')
 const mongoose = require('mongoose')
 
 async function getAll(userId){
@@ -65,9 +66,8 @@ async function update(id,data={},userId){
 async function remove(id,userId){
     if(!mongoose.isValidObjectId(id)) throw new AppError("id doesn't exist", 404)
     const deleted = await Monitor.findOneAndDelete({_id:id, owner:userId})
+    await CheckResult.deleteMany({monitor: id})
     if(!deleted) throw new AppError("id doesn't exist", 404)
 }
 
 module.exports = {getAll,getById,create,update,remove}
-
-
