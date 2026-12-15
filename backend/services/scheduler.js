@@ -1,6 +1,5 @@
-const services = require('../services/checkers')
 const Monitor = require('../models/Monitor')
-const CheckResult = require('../models/CheckResult')
+const checkQueue = require('../queues/checkQueue')
 
 async function runDueChecks() {
     const now = new Date()
@@ -16,9 +15,12 @@ async function runDueChecks() {
             {nextCheckAt: new Date(now.getTime() + monitor.intervalSeconds * 1000)}
             )
             if(!claimed) return
-        
-            const check = await services.checkUrl(claimed.url)
-            await CheckResult.create({ monitor: claimed._id, ...check })
+            await checkQueue.add('checks',{monitorId : claimed._id.toString()},{
+                attempts:3,
+                backoff:{type:'exponential', delay:5000},
+                removeOnComplete:100,
+                removeOnFail:100
+            })
             })    
     )
     result.forEach(r =>{
