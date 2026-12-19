@@ -6,7 +6,9 @@ const monitorschema = mongoose.Schema({
     owner:{type:mongoose.Schema.Types.ObjectId, ref:'User',required:true},
     intervalSeconds: { type: Number, default: 300 },
     isActive: { type: Boolean, default: true },
-    nextCheckAt: { type: Date, default: Date.now }
+    nextCheckAt: { type: Date, default: Date.now },
+    status:{type:String, enum:["unknown","up","down"], default:"unknown"},
+    consecutiveFailures:{type:Number,default:0},
 },{timestamps:true})
 monitorschema.index({ isActive: 1, nextCheckAt: 1 })
 

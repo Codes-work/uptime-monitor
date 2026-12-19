@@ -8,19 +8,57 @@ const Monitor = require('./models/Monitor')
 const CheckResult = require('./models/CheckResult')
 const {checkUrl} = require('./services/checkers')
 const mongoose = require('mongoose')
+const Incident = require('./models/Incident')
+const FAILURE_THRESHOLD = 3
 async function worker() {
     try{
-    await mongoose.connect(process.env.MONGODB_URI)
+        await mongoose.connect(process.env.MONGODB_URI)
     }catch(error){
         console.error("DB connection failed",error)
         process.exit(1)
     }
-
     const worker = new Worker('checks',async(job)=>{
         const monitor = await Monitor.findById(job.data.monitorId)
         if (!monitor || !monitor.isActive) return
+
         const check = await checkUrl(monitor.url)
         await CheckResult.create({monitor: monitor._id, ...check})
+
+        if(check.ok){
+            const before = await Monitor.findOneAndUpdate(
+                {_id:monitor._id},
+                {consecutiveFailures: 0,status:'up'})
+            if(before && before.status === 'down'){
+                await Incident.updateMany(
+                {monitor:monitor._id, resolvedAt: null},
+                {resolvedAt: new Date() })
+                console.log('incident resolved for', monitor.name)
+            }
+        }
+        else{
+            const updated = await Monitor.findOneAndUpdate(
+                    {_id:monitor._id},
+                    {$inc: {consecutiveFailures: 1} },
+                    {returnDocument:'after'})  
+            if(updated && updated.consecutiveFailures >= FAILURE_THRESHOLD ){
+                const flipped = await Monitor.findOneAndUpdate(
+                    {_id:monitor._id, status: { $ne: 'down' } },
+                    {status:'down'}
+                )
+                if(flipped){
+                    try{
+                        await Incident.create({
+                            monitor:monitor._id,
+                            startedAt:new Date(),
+                            resolvedAt:null,
+                            cause: check.error ?? `HTTP ${check.statusCode}`})
+                    }catch(error){
+                        if (error.code !== 11000) throw error //11000 = an incident is already open
+                    }
+                    console.log('incident opened for', monitor.name)
+                }
+            }
+        }
         console.log('got job',job.id,job.data)
     },{connection, concurrency:10})
 
