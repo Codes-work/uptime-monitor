@@ -16,10 +16,11 @@ async function runDueChecks() {
             )
             if(!claimed) return
             await checkQueue.add('checks',{monitorId : claimed._id.toString()},{
+                jobId:`check-${claimed._id}`,
                 attempts:3,
                 backoff:{type:'exponential', delay:5000},
-                removeOnComplete:100,
-                removeOnFail:100
+                removeOnComplete:true,
+                removeOnFail:true
             })
             })    
     )
