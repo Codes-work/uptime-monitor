@@ -9,6 +9,7 @@ const CheckResult = require('./models/CheckResult')
 const {checkUrl} = require('./services/checkers')
 const mongoose = require('mongoose')
 const Incident = require('./models/Incident')
+const emailQueue = require('./queues/emailQueue')
 const FAILURE_THRESHOLD = 3
 async function worker() {
     try{
@@ -29,9 +30,19 @@ async function worker() {
                 {_id:monitor._id},
                 {consecutiveFailures: 0,status:'up'})
             if(before && before.status === 'down'){
-                await Incident.updateMany(
-                {monitor:monitor._id, resolvedAt: null},
-                {resolvedAt: new Date() })
+                const resolvedIncident = await Incident.findOneAndUpdate(
+                    {monitor:monitor._id, resolvedAt: null},
+                    {resolvedAt: new Date() },
+                    {returnDocument: 'after'})
+                if(resolvedIncident){
+                    await emailQueue.add('emails',{incidentId:resolvedIncident._id,type:'recovered'},{
+                        jobId:`email-${resolvedIncident._id}-recovered`,
+                        attempts:5,
+                        backoff:{type: 'exponential',delay: 10000},
+                        removeOnComplete:{ count: 1000 },
+                        removeOnFail:{ count: 1000 },
+                    })
+                }    
                 console.log('incident resolved for', monitor.name)
             }
         }
@@ -47,11 +58,19 @@ async function worker() {
                 )
                 if(flipped){
                     try{
-                        await Incident.create({
+                        const incident = await Incident.create({
                             monitor:monitor._id,
                             startedAt:new Date(),
                             resolvedAt:null,
-                            cause: check.error ?? `HTTP ${check.statusCode}`})
+                            cause: check.error ?? `HTTP ${check.statusCode}`,
+                            url:monitor.url })
+                        await emailQueue.add('emails',{incidentId:incident._id, type:'down'},{
+                            jobId:`email-${incident._id}-down`,
+                            attempts:5,
+                            backoff:{type: 'exponential',delay: 10000},
+                            removeOnComplete:{ count: 1000 },
+                            removeOnFail:{ count: 1000 },    
+                        })    
                     }catch(error){
                         if (error.code !== 11000) throw error //11000 = an incident is already open
                     }
