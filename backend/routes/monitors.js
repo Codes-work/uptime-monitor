@@ -4,6 +4,7 @@ const {getAll, getById, create, update, remove} = require('../controllers/monito
 const asyncHandler = require('../utils/asyncHandler')
 const {auth} = require('../middleware/auth')
 const {runCheck,listResult} = require('../controllers/checkers')
+const {getStats} = require('../controllers/stats')
 
 router.use(auth)
 router.get('/',asyncHandler(getAll))
@@ -14,4 +15,7 @@ router.delete('/:id',asyncHandler(remove))
 
 router.post('/:id/check',asyncHandler(runCheck))
 router.get('/:id/results',asyncHandler(listResult))
+
+router.get('/:id/stats',asyncHandler(getStats))
+
 module.exports = router
