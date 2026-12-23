@@ -1,6 +1,8 @@
 const CheckResult = require('../models/CheckResult')
 const {getById} = require('../services/monitors')
 const { AppError } = require('../errors/AppError')
+const {parsePagination} = require('../utils/pagination')
+const Incident = require('../models/Incident')
 
 const RANGES = { '24h': 24 * 3600 * 1000, '7d': 7 * 24 * 3600 * 1000, '30d': 30 * 24 * 3600 * 1000 }
 
@@ -66,4 +68,25 @@ async function timeline(rawRange,monitorId,userId){
             : Math.round(stats.avgMs)
     }));
 }
-module.exports = {getStats,timeline}
+
+async function getIncidents(monitorId,userId,page,limit) {
+    const pagination = parsePagination(page,limit)
+    const monitor = await getById(monitorId,userId)
+    const incidents = await Incident.find({monitor: monitor._id})
+        .sort({startedAt:-1})
+        .skip(pagination.skip)
+        .limit(pagination.limit)
+        .lean()
+    const total = await Incident.countDocuments({monitor: monitor._id})
+    const data = incidents.map((d) => ({
+        _id: d._id,
+        startedAt: d.startedAt,
+        resolvedAt: d.resolvedAt ?? null,
+        cause: d.cause,
+        url: d.url,
+        ongoing: d.resolvedAt == null,
+        durationMs: d.resolvedAt == null ? null : d.resolvedAt - d.startedAt
+    }))
+    return {data, page: pagination.page, limit: pagination.limit, total}
+}
+module.exports = {getStats,timeline,getIncidents}

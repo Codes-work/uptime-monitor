@@ -1,6 +1,6 @@
-const {AppError} = require('../errors/AppError')
 const CheckResult = require('../models/CheckResult')
 const {getById} = require('../services/monitors')
+const {parsePagination} = require('../utils/pagination')
 const TIMEOUT_MS = 10000
 
 async function checkUrl(url) {
@@ -15,22 +15,14 @@ async function checkUrl(url) {
 }
 
 async function findResult(id,page,limit){
-    page = Number(page)
-    limit = Number(limit)   
-    if(
-        !Number.isInteger(page) || 
-        !Number.isInteger(limit) ||
-        page<1 || limit <1 || limit >100
-    ){
-        throw new AppError("invalid data",400)
-    } 
-    const skip = (page-1)*limit
+    const pagination = parsePagination(page,limit)
     const data = await CheckResult.find({monitor:id})
         .sort({checkedAt:-1})
-        .skip(skip)
-        .limit(limit)
+        .skip(pagination.skip)
+        .limit(pagination.limit)
+        .lean()
     const total = await CheckResult.countDocuments({monitor:id})
-    return {data, page, limit, total}    
+    return {data, page: pagination.page, limit: pagination.limit, total}
 }
 
 async function runCheck(monitorId, userId) {
