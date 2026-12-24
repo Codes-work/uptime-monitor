@@ -4,6 +4,9 @@ const Monitor = require('../models/Monitor')
 const CheckResult = require('../models/CheckResult')
 const Incident = require('../models/Incident')
 const mongoose = require('mongoose')
+const {assertPublicUrl} = require('../utils/ssrf')
+
+const MAX_MONITORS_PER_USER = 20
 
 async function getAll(userId){
     return await Monitor.find({ owner : userId })
@@ -22,10 +25,13 @@ async function create(data={},userId){
         }
         validateName(data.name)
         validateUrl(data.url)
+        await assertPublicUrl(data.url)
         if(data.intervalSeconds !== undefined)
             validateInterval(data.intervalSeconds)
         if(data.isActive !== undefined)
             validateActive(data.isActive)
+        const total = await Monitor.countDocuments({ owner: userId })
+        if(total >= MAX_MONITORS_PER_USER) throw new AppError("the maximum monitor per user is 20",403)
         const monitor = await Monitor.create({
             name:data.name, 
             url: new URL(data.url).href, 
@@ -51,7 +57,10 @@ async function update(id,data={},userId){
     }
 
     if(data.name !== undefined) validateName(data.name)
-    if(data.url !== undefined)  validateUrl(data.url)
+    if(data.url !== undefined){
+        validateUrl(data.url)
+        await assertPublicUrl(data.url)
+    } 
     if(data.intervalSeconds !== undefined) validateInterval(data.intervalSeconds)
     if(data.isActive !== undefined) validateActive(data.isActive)
 

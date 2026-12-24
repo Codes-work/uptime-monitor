@@ -1,11 +1,13 @@
 const CheckResult = require('../models/CheckResult')
 const {getById} = require('../services/monitors')
 const {parsePagination} = require('../utils/pagination')
+const {assertPublicUrl} = require('../utils/ssrf')
 const TIMEOUT_MS = 10000
 
 async function checkUrl(url) {
     const start = Date.now()
     try {
+        await assertPublicUrl(url)
         const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) })
         return { ok: res.ok, statusCode: res.status, responseTimeMs: Date.now() - start }
     } catch (error) {
